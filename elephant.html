@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расходный трекер</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #fafafa;
+            color: #333;
+            padding: 20px;
+        }
+        .console-output {
+            border: 1px solid #ccc;
+            padding: 10px;
+            height: 200px;
+            overflow-y: scroll;
+            margin-bottom: 10px;
+            white-space: pre-wrap;
+        }
+        input[type="number"] { width: 100px; }
+        button { margin-right: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Трекер расходов</h1>
+    <div class="console-output"></div>
+    
+    <form id="expenseForm">
+        Название: <input type="text" id="titleInput"><br><br>
+        Сумма: <input type="number" step="any" id="amountInput"><br><br>
+        Категория: <select id="categorySelect">
+            <option value="">Выберите...</option>
+            <option value="еда">Еда</option>
+            <option value="развлечения">Развлечения</option>
+            <option value="одежда">Одежда</option>
+            <option value="прочее">Прочее</option>
+        </select><br><br>
+        <button type="submit">Добавить расход</button>
+    </form>
+
+    <script>
+        let expenses = [];
+        const consoleOutput = document.querySelector('.console-output');
+        
+        function logToConsole(message) {
+            consoleOutput.textContent += message + '\n';
+        }
+        
+        function addExpense(title, amount, category) {
+            if (!title || !amount || !category) return logToConsole("Ошибка: заполнены не все поля.");
+            
+            const newId = expenses.length > 0 ? Math.max(...expenses.map(e => e.id)) + 1 : 1;
+            const newExpense = {
+                id: newId,
+                title,
+                amount: Number(amount),
+                category
+            };
+            
+            expenses.push(newExpense);
+            logToConsole(`Добавлен новый расход: ${newExpense.title}, сумма: ${newExpense.amount}, категория: ${newExpense.category}`);
+        }
+        
+        function printAllExpenses() {
+            if (expenses.length === 0) return logToConsole('Нет зарегистрированных расходов.');
+            
+            logToConsole('Список всех расходов:');
+            for(const exp of expenses) {
+                logToConsole(`${exp.id}. ${exp.title}: ${exp.amount} руб., категория: ${exp.category}`);
+            }
+        }
+        
+        function getTotalAmount() {
+            const total = expenses.reduce((acc, curr) => acc + curr.amount, 0);
+            logToConsole(`Общая сумма расходов: ${total.toFixed(2)} рублей.`);
+        }
+        
+        function getExpensesByCategory(category) {
+            const filteredExpenses = expenses.filter(exp => exp.category === category);
+            if(filteredExpenses.length === 0) return logToConsole(`Нет расходов в категории "${category}".`);
+            
+            logToConsole(`Расходы в категории "${category}" (${filteredExpenses.reduce((a,c)=> a+c.amount,0).toFixed(2)} рублей):`);
+            filteredExpenses.forEach(exp => logToConsole(`${exp.id}. ${exp.title}: ${exp.amount}`));
+        }
+        
+        function findExpenseByTitle(searchString) {
+            const foundExp = expenses.find(exp => exp.title.includes(searchString));
+            if(!foundExp) return logToConsole(`Расход с названием "${searchString}" не найден.`);
+            
+            logToConsole(`Найден расход: ${foundExp.title}, сумма: ${foundExp.amount}, категория: ${foundExp.category}`);
+        }
+        
+        function removeExpense(id) {
+            const index = expenses.findIndex(exp => exp.id === id);
+            if(index === -1) return logToConsole(`Расход с ID=${id} не найден.`);
+            
+            expenses.splice(index, 1);
+            logToConsole(`Удалён расход с ID=${id}.`);
+        }
+        
+        function showStatsByCategories() {
+            const categoriesSummary = {};
+            expenses.forEach(exp => {
+                if(categoriesSummary.hasOwnProperty(exp.category)) {
+                    categoriesSummary[exp.category].count++;
+                    categoriesSummary[exp.category].sum += exp.amount;
+                } else {
+                    categoriesSummary[exp.category] = { count: 1, sum: exp.amount };
+                }
+            });
+            
+            logToConsole('Статистика по категориям:');
+            Object.keys(categoriesSummary).forEach(cat => {
+                logToConsole(`${cat}: ${categoriesSummary[cat].count} расходов, общая сумма: ${categoriesSummary[cat].sum.toFixed(2)} рублей.`);
+            });
+        }
+        
+        document.getElementById('expenseForm').addEventListener('submit', event => {
+            event.preventDefault();
+            const title = document.getElementById('titleInput').value.trim();
+            const amount = document.getElementById('amountInput').value.trim();
+            const category = document.getElementById('categorySelect').value.trim();
+            
+            addExpense(title, amount, category);
+            clearInputs();
+        });
+        
+        function clearInputs() {
+            document.getElementById('titleInput').value = '';
+            document.getElementById('amountInput').value = '';
+            document.getElementById('categorySelect').selectedIndex = 0;
+        }
+        
+        const expenseTracker = {
+            addExpense,
+            getTotalAmount,
+            getExpensesByCategory,
+            findExpenseByTitle,
+            removeExpense,
+            showStatsByCategories
+        };
+        
+        expenseTracker.addExpense('Покупка продуктов', '1500', 'еда');
+        expenseTracker.addExpense('Посещение кинотеатра', '500', 'развлечения');
+        expenseTracker.printAllExpenses();
+        expenseTracker.getTotalAmount();
+        expenseTracker.getExpensesByCategory('еда');
+        expenseTracker.findExpenseByTitle('кино');
+        expenseTracker.showStatsByCategories();
+    </script>
+</body>
+</html>
